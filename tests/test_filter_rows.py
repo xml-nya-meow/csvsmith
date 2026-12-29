@@ -101,6 +101,20 @@ def test_missing_column_name_raises_value_error(tmp_path: Path):
         list(cleaner.iter_kept_rows())
 
 
+def test_missing_column_preserves_previous_output(tmp_path: Path):
+    csv_path = tmp_path / "input.csv"
+    csv_path.write_text("id,name\n1,Alice\n", encoding="utf-8")
+    output_path = tmp_path / "input.filtered.csv"
+    output_path.write_text("id,name\n2,Bob\n", encoding="utf-8")
+
+    cleaner = DropRowsBySubstring(csv_path, column_name="notes", unwanted_text="spam")
+    with pytest.raises(ValueError, match="Column not found in CSV header"):
+        cleaner.write_filtered_rows()
+
+    assert output_path.read_text(encoding="utf-8") == "id,name\n2,Bob\n"
+    assert set(tmp_path.iterdir()) == {csv_path, output_path}
+
+
 def test_write_filtered_rows_raises_if_output_would_overwrite_input(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):

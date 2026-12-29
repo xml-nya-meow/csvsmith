@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Generator
 
 
@@ -75,10 +76,11 @@ class DropRowsBySubstring:
         if output_path == self.csv_path:
             raise ValueError("Output path would overwrite the input file")
 
-        with output_path.open("w", newline="", encoding="utf-8") as output_file:
-            writer = csv.writer(output_file)
-            for row in self._iter_rows_to_write():
-                writer.writerow(row)
+        with TemporaryDirectory(dir=output_path.parent) as directory:
+            temporary_path = Path(directory) / output_path.name
+            with temporary_path.open("w", newline="", encoding="utf-8") as output_file:
+                csv.writer(output_file).writerows(self._iter_rows_to_write())
+            temporary_path.replace(output_path)
 
 
 CSVCleaner = DropRowsBySubstring
